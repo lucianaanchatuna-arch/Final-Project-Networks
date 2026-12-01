@@ -147,6 +147,30 @@ luciana,CVE-2021-32839,gpt-6-luna,2026-11-22T20:44:30.449727+00:00,True,0.97,Tru
 
 Each directory under `results/vul4py_runs/<CASE_ID>/` contains the saved model response, generated patch, Vul4Py evaluation output, normalized evaluation, logs, and freeze hash for that case.
 
+## Live demonstration from the GitHub repository
+
+Use the EC2 project checkout with its Vul4Py workspaces already prepared. Pull the published project, restore the committed frozen attempts to Vul4Py's expected run directory, and confirm the selected case is still scan-OK:
+
+```bash
+cd ~/Final-Project-Networks
+git pull --ff-only origin main
+mkdir -p vul4py/runs/student
+cp -R results/vul4py_runs/CVE-* vul4py/runs/student/
+awk -F '\t' '$1 == "CVE-2021-32839" && $2 == "OK" { print; found=1 } END { exit !found }' vul4py/workspaces/scan_report.tsv
+```
+
+Then show the saved API response and patch, re-run the official evaluation for one case, and recalculate the five-case metrics:
+
+```bash
+cat vul4py/runs/student/CVE-2021-32839/llm_response.json
+cat vul4py/runs/student/CVE-2021-32839/patch.diff
+python evaluator.py --case-id CVE-2021-32839
+STUDENT_ID=luciana python metrics.py
+cat results/summary.json
+```
+
+This demonstration reuses the original frozen model response; it does not make another API request. It does require the matching Vul4Py vulnerable workspace and scan report on EC2. Do not run `repair.py --cases 5` for this walkthrough: a fresh checkout that has not restored the frozen evidence could make new API calls and produce a different experiment.
+
 ## Metrics
 
 For case *i*:
